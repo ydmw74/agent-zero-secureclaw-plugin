@@ -1,0 +1,28 @@
+{
+  "id": "secureclaw",
+  "name": "Agent Zero SecureClaw",
+  "version": "2.1.0",
+  "description": "OWASP ASI-aligned security framework for Agent Zero - protects against prompt injection, data exfiltration, and supply chain attacks",
+  "author": "Adapted from Adversa AI SecureClaw",
+  "min_agent_version": "0.5.0",
+  "entry_points": {
+    "python_extensions": true,
+    "webui_extensions": true,
+    "api_handlers": true,
+    "tools": true
+  },
+  "config": {
+    "auto_audit_interval": "daily",
+    "integrity_check_interval": "12h",
+    "killswitch_enabled": true,
+    "privacy_check_before_post": true,
+    "block_injection_attempts": true,
+    "require_approval_destructive": true
+  },
+  "permissions": [
+    "read_files",
+    "execute_scripts",
+    "modify_permissions",
+    "access_environment"
+  ]
+}

@@ -1,0 +1,107 @@
+<div x-data="secureclawPanel()" x-init="init()" class="secureclaw-panel">
+  <div x-move-to-start="#left-sidebar" class="sidebar-section">
+    <div class="section-header" @click="toggle()" style="cursor: pointer; display: flex; align-items: center; padding: 8px; border-bottom: 1px solid var(--border-color);">
+      <span class="material-symbols-outlined" style="margin-right: 8px;">security</span>
+      <span style="flex: 1;">SecureClaw</span>
+      <span class="status-indicator" :class="statusClass" style="width: 8px; height: 8px; border-radius: 50%;"></span>
+    </div>
+    <div x-show="open" x-transition class="section-content" style="padding: 8px;">
+      <button @click="runAudit()" class="btn btn-sm" style="width: 100%; margin-bottom: 8px; display: flex; align-items: center; justify-content: center;">
+        <span class="material-symbols-outlined" style="margin-right: 4px;">fact_check</span>
+        Quick Audit
+      </button>
+      <button @click="checkIntegrity()" class="btn btn-sm" style="width: 100%; margin-bottom: 8px; display: flex; align-items: center; justify-content: center;">
+        <span class="material-symbols-outlined" style="margin-right: 4px;">verified</span>
+        Integrity Check
+      </button>
+      <div x-show="lastAudit" class="last-audit" style="font-size: 12px; color: var(--text-muted);">
+        Last audit: <span x-text="lastAudit"></span>
+      </div>
+      <div x-show="statusMessage" :class="statusClass" style="font-size: 12px; margin-top: 8px; padding: 4px; border-radius: 4px;" x-text="statusMessage"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function secureclawPanel() {
+  return {
+    open: false,
+    status: 'unknown',
+    lastAudit: null,
+    statusMessage: '',
+
+    init() {
+      this.loadStatus();
+      // Auto-refresh every 30 seconds
+      setInterval(() => this.loadStatus(), 30000);
+    },
+
+    toggle() { 
+      this.open = !this.open; 
+    },
+
+    async loadStatus() {
+      try {
+        const res = await fetch('/api/plugins/secureclaw/status');
+        if (res.ok) {
+          const data = await res.json();
+          this.status = data.status || 'unknown';
+          this.lastAudit = data.last_audit ? new Date(data.last_audit).toLocaleString() : null;
+        }
+      } catch (e) {
+        console.error('Failed to load SecureClaw status:', e);
+      }
+    },
+
+    async runAudit() {
+      this.statusMessage = 'Running audit...';
+      try {
+        const res = await fetch('/api/plugins/secureclaw/audit', {method: 'POST'});
+        const data = await res.json();
+        this.status = data.status;
+        this.lastAudit = new Date().toLocaleString();
+        this.statusMessage = `Audit complete: ${data.summary.critical} critical, ${data.summary.high} high issues`;
+      } catch (e) {
+        this.statusMessage = 'Audit failed: ' + e.message;
+      }
+    },
+
+    async checkIntegrity() {
+      this.statusMessage = 'Checking integrity...';
+      try {
+        const res = await fetch('/api/plugins/secureclaw/integrity', {method: 'POST'});
+        const data = await res.json();
+        this.statusMessage = data.tampered ? '⚠️ Tampering detected!' : '✓ All files intact';
+      } catch (e) {
+        this.statusMessage = 'Integrity check failed: ' + e.message;
+      }
+    },
+
+    get statusClass() {
+      return {
+        'secure': 'bg-success',
+        'warning': 'bg-warning',
+        'critical': 'bg-danger',
+        'unknown': 'bg-secondary'
+      }[this.status] || 'bg-secondary';
+    }
+  }
+}
+</script>
+
+<style>
+.secureclaw-panel { 
+  margin-bottom: 8px; 
+}
+.secureclaw-panel .section-header:hover {
+  background: var(--hover-bg);
+}
+.secureclaw-panel .btn-sm {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.bg-success { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+.bg-warning { background: rgba(255, 152, 0, 0.2); color: #ff9800; }
+.bg-danger { background: rgba(244, 67, 54, 0.2); color: #f44336; }
+.bg-secondary { background: rgba(158, 158, 158, 0.2); color: #9e9e9e; }
+</style>

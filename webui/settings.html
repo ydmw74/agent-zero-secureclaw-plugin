@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SecureClaw Settings</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      padding: 20px;
+    }
+    h1 { margin-bottom: 20px; }
+    .settings-section {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+    .settings-section h2 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #aaa;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #0f3460;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { flex: 1; }
+    .setting-desc {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+    .toggle {
+      width: 50px;
+      height: 26px;
+      background: #333;
+      border-radius: 13px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .toggle.active { background: #4caf50; }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    .toggle.active::after { transform: translateX(24px); }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-primary { background: #4caf50; color: white; }
+    .btn-danger { background: #f44336; color: white; }
+    .btn-secondary { background: #555; color: white; }
+    .actions { margin-top: 20px; display: flex; gap: 10px; }
+  </style>
+</head>
+<body x-data="settings()" x-init="init()">
+  <h1>⚙️ SecureClaw Settings</h1>
+
+  <div class="settings-section">
+    <h2>Security Features</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>Auto Audit</div>
+        <div class="setting-desc">Run security audit daily</div>
+      </div>
+      <div class="toggle" :class="{active: config.auto_audit}" @click="toggle('auto_audit')"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>Integrity Check</div>
+        <div class="setting-desc">Check file integrity every 12 hours</div>
+      </div>
+      <div class="toggle" :class="{active: config.integrity_check}" @click="toggle('integrity_check')"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>Privacy Check</div>
+        <div class="setting-desc">Check for PII before posting</div>
+      </div>
+      <div class="toggle" :class="{active: config.privacy_check}" @click="toggle('privacy_check')"></div>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>Block Injection</div>
+        <div class="setting-desc">Block messages with injection patterns</div>
+      </div>
+      <div class="toggle" :class="{active: config.block_injection}" @click="toggle('block_injection')"></div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <h2>Maintenance</h2>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>Rebaseline Integrity</div>
+        <div class="setting-desc">Create new baseline hashes for integrity checking</div>
+      </div>
+      <button class="btn btn-secondary" @click="rebaseline()">Rebaseline</button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">
+        <div>View Event Log</div>
+        <div class="setting-desc">View security event log</div>
+      </div>
+      <button class="btn btn-secondary" @click="viewLog()">View Log</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" @click="saveSettings()">Save Settings</button>
+    <button class="btn btn-danger" @click="resetSettings()">Reset to Defaults</button>
+  </div>
+
+  <script>
+    function settings() {
+      return {
+        config: {
+          auto_audit: true,
+          integrity_check: true,
+          privacy_check: true,
+          block_injection: true
+        },
+
+        init() {
+          this.loadSettings();
+        },
+
+        async loadSettings() {
+          // Load from plugin.json or localStorage
+          const saved = localStorage.getItem('secureclaw_settings');
+          if (saved) {
+            this.config = JSON.parse(saved);
+          }
+        },
+
+        toggle(key) {
+          this.config[key] = !this.config[key];
+        },
+
+        async saveSettings() {
+          localStorage.setItem('secureclaw_settings', JSON.stringify(this.config));
+          alert('Settings saved!');
+        },
+
+        resetSettings() {
+          this.config = {
+            auto_audit: true,
+            integrity_check: true,
+            privacy_check: true,
+            block_injection: true
+          };
+        },
+
+        async rebaseline() {
+          if (confirm('Create new integrity baselines?')) {
+            const res = await fetch('/api/plugins/secureclaw/integrity', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({rebaseline: true})
+            });
+            const data = await res.json();
+            alert(data.output || 'Rebaseline complete');
+          }
+        },
+
+        viewLog() {
+          window.open('/a0/plugins/secureclaw/.events.log', '_blank');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

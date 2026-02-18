@@ -1,0 +1,36 @@
+<div x-data="securityStatus()" x-init="init()" class="security-status" style="display: flex; align-items: center; margin-right: 8px;">
+  <span x-show="checking" class="checking" style="font-size: 12px; color: var(--text-muted);">🔍 Checking...</span>
+  <span x-show="!checking && secure" class="secure" title="System secure" style="cursor: help;">🛡️</span>
+  <span x-show="!checking && !secure" class="warning" title="Security issues detected" style="cursor: help;">⚠️</span>
+</div>
+
+<script>
+function securityStatus() {
+  return {
+    checking: true,
+    secure: false,
+
+    async init() {
+      await this.checkStatus();
+      // Check every 30 seconds
+      setInterval(() => this.checkStatus(), 30000);
+    },
+
+    async checkStatus() {
+      this.checking = true;
+      try {
+        const res = await fetch('/api/plugins/secureclaw/status');
+        if (res.ok) {
+          const data = await res.json();
+          this.secure = data.status === 'secure';
+        }
+      } catch (e) {
+        console.error('Failed to check security status:', e);
+        this.secure = false;
+      } finally {
+        this.checking = false;
+      }
+    }
+  }
+}
+</script>
